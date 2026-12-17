@@ -1,10 +1,29 @@
 <?php
 
+// Reads a setting from the environment, or from backend/config.php on hosts
+// without environment variables (such as shared PHP hosting).
+function setting($name)
+{
+    static $config = null;
+
+    $value = getenv($name);
+    if ($value !== false && $value !== '') {
+        return $value;
+    }
+
+    if ($config === null) {
+        $file = __DIR__ . '/config.php';
+        $config = is_file($file) ? (array) require $file : [];
+    }
+
+    return isset($config[$name]) && $config[$name] !== '' ? (string) $config[$name] : null;
+}
+
 // Where the database (and the sign-in key) are kept: DATA_DIR if set, otherwise backend/data.
 // In production DATA_DIR points at a persistent volume outside the web folder.
 function data_dir()
 {
-    $dir = getenv('DATA_DIR') ?: __DIR__ . '/data';
+    $dir = setting('DATA_DIR') ?: __DIR__ . '/data';
     if (!is_dir($dir)) {
         mkdir($dir, 0777, true);
     }

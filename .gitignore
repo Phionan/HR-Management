@@ -2,3 +2,4 @@ node_modules/
 frontend/dist/
 backend/data/
 .env
+backend/config.php

@@ -1,19 +1,19 @@
 <?php
 
 // Sign-in for the single administrator account.
-// The username and password come from the ADMIN_USERNAME and ADMIN_PASSWORD
-// environment variables. Without them, local development falls back to admin / admin123;
-// in production (APP_ENV=production) sign-in is refused until they are set.
+// The username and password come from the ADMIN_USERNAME and ADMIN_PASSWORD settings
+// (environment variables or backend/config.php). Without them, local development falls back
+// to admin / admin123; in production (APP_ENV=production) sign-in is refused until they are set.
 
 const TOKEN_LIFETIME = 8 * 60 * 60; // 8 hours
 
 function admin_credentials()
 {
-    $username = getenv('ADMIN_USERNAME');
-    $password = getenv('ADMIN_PASSWORD');
+    $username = setting('ADMIN_USERNAME');
+    $password = setting('ADMIN_PASSWORD');
 
-    if ($username === false || $username === '' || $password === false || $password === '') {
-        if (getenv('APP_ENV') === 'production') {
+    if ($username === null || $password === null) {
+        if (setting('APP_ENV') === 'production') {
             return null;
         }
         return ['admin', 'admin123'];
@@ -26,8 +26,8 @@ function admin_credentials()
 // created once and kept beside the database, so sign-ins survive restarts.
 function token_secret()
 {
-    $secret = getenv('APP_SECRET');
-    if ($secret !== false && $secret !== '') {
+    $secret = setting('APP_SECRET');
+    if ($secret !== null) {
         return $secret;
     }
 

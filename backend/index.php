@@ -21,6 +21,10 @@ require __DIR__ . '/employees.php';
 require __DIR__ . '/contracts.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
+// Some shared hosts block PUT, so an update can also be sent as POST with ?_method=PUT.
+if ($method === 'POST' && ($_GET['_method'] ?? '') === 'PUT') {
+    $method = 'PUT';
+}
 $path = trim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
 
 // Signing in is the only request allowed without a token.

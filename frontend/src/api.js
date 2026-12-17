@@ -14,10 +14,18 @@ export const auth = {
   },
 };
 
+// For hosts that block PUT: send updates as POST with ?_method=PUT, which the API accepts.
+const PUT_AS_POST = import.meta.env.VITE_PUT_AS_POST === 'true';
+
 async function request(path, options = {}) {
   const token = auth.getToken();
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
+
+  if (PUT_AS_POST && options.method === 'PUT') {
+    options = { ...options, method: 'POST' };
+    path += (path.includes('?') ? '&' : '?') + '_method=PUT';
+  }
 
   const response = await fetch(API_URL + path, { ...options, headers });
 

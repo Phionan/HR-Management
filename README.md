@@ -18,6 +18,9 @@ Requires PHP 8.0+ with pdo_sqlite (on Windows, uncomment `extension=pdo_sqlite` 
 | APP_SECRET | Key for signing sign-in tokens. Without it, a random key is created in DATA_DIR. |
 | DATA_DIR | Folder for the database and token key, by default backend/data. |
 | VITE_API_URL | The API's base URL for the frontend, by default http://localhost:8000/api. Set it in frontend/.env. |
+| VITE_PUT_AS_POST | Set to true for hosts that block PUT; updates are then sent as POST with ?_method=PUT. |
+
+On hosts without environment variables, such as shared PHP hosting, copy backend/config.example.php to backend/config.php and set the values there.
 
 ## Deployment
 
