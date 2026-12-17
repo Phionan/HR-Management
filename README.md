@@ -23,7 +23,16 @@ Signing in returns a token that lasts 8 hours. The frontend sends it with every 
 
 ## Deployment
 
-The Dockerfile builds the frontend and serves it with the PHP API from one Apache container: the frontend at / and the API at /api. The database and the key that signs tokens are kept in DATA_DIR (/data), which must be a persistent volume.
+The Dockerfile builds the frontend and serves it with the PHP API from one Apache container: the frontend at / and the API at /api. The database and the key that signs tokens are kept in DATA_DIR (/data); to keep records between restarts, mount a persistent volume there.
+
+To deploy on Render (the live demo):
+
+1. Select New → Web Service and connect the GitHub repository. Render detects the Dockerfile.
+2. Choose the Free instance type.
+3. Under Environment Variables, set ADMIN_USERNAME and ADMIN_PASSWORD, and APP_SECRET so sign-ins survive restarts.
+4. Select Deploy Web Service. The URL is shown at the top of the service page.
+
+The free instance has no persistent disk, so records are cleared whenever it restarts or redeploys, and it sleeps after 15 minutes without visits, taking about a minute to wake. A paid instance with a disk mounted at /data keeps the records.
 
 To deploy on Railway:
 
