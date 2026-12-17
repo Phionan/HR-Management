@@ -14,9 +14,14 @@ FROM php:8.3-apache
 
 COPY deploy/apache.conf /etc/apache2/sites-available/000-default.conf
 COPY deploy/start.sh /usr/local/bin/start.sh
+# Some hosts, such as Hugging Face Spaces, run the container as a non-root user,
+# so Apache's runtime folders and the data folder must be writable by any user.
 RUN sed -i 's/^Listen 80$/Listen ${PORT}/' /etc/apache2/ports.conf \
     && echo 'ServerName localhost' > /etc/apache2/conf-enabled/servername.conf \
-    && chmod +x /usr/local/bin/start.sh
+    && sed -i 's/\r$//' /usr/local/bin/start.sh \
+    && chmod +x /usr/local/bin/start.sh \
+    && mkdir -p /data \
+    && chmod 777 /data /var/run/apache2 /var/lock/apache2 /var/log/apache2
 
 COPY backend/ /var/www/backend/
 RUN rm -rf /var/www/backend/data

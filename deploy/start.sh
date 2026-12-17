@@ -1,8 +1,12 @@
 #!/bin/sh
 set -e
 
-# The data volume is mounted as root; let Apache's user write the database to it.
 mkdir -p "$DATA_DIR"
-chown -R www-data:www-data "$DATA_DIR"
+
+# When started as root, a mounted data volume belongs to root; let Apache's user write to it.
+# Hosts that run the container as a non-root user skip this.
+if [ "$(id -u)" = "0" ]; then
+    chown -R www-data:www-data "$DATA_DIR"
+fi
 
 exec apache2-foreground
