@@ -1,3 +1,10 @@
 RewriteEngine On
+
+# Pass the Authorization header (the sign-in token) through to PHP.
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# Never serve the database or the sign-in key.
+RewriteRule ^data(/|$) - [F,L]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [QSA,L]

@@ -7,7 +7,7 @@ date_default_timezone_set('Africa/Kampala');
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
@@ -16,16 +16,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require __DIR__ . '/db.php';
 require __DIR__ . '/helpers.php';
+require __DIR__ . '/auth.php';
 require __DIR__ . '/employees.php';
 require __DIR__ . '/contracts.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $path = trim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
 
+// Signing in is the only request allowed without a token.
+if (preg_match('#(?:^|/)api/login$#', $path)) {
+    if ($method !== 'POST') {
+        fail(405, 'Method not allowed');
+    }
+    try {
+        login();
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+        fail(500, 'Something went wrong on the server');
+    }
+}
+
 // Routes look like: api/employees, api/employees/5, api/contracts, api/contracts/3
 if (!preg_match('#(?:^|/)api/(employees|contracts)(?:/(\d+))?$#', $path, $matches)) {
     fail(404, 'Endpoint not found');
 }
+
+require_auth();
 
 $resource = $matches[1];
 $id = isset($matches[2]) ? (int) $matches[2] : null;

@@ -1,5 +1,17 @@
 <?php
 
+// Where the database (and the sign-in key) are kept: DATA_DIR if set, otherwise backend/data.
+// In production DATA_DIR points at a persistent volume outside the web folder.
+function data_dir()
+{
+    $dir = getenv('DATA_DIR') ?: __DIR__ . '/data';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0777, true);
+    }
+
+    return $dir;
+}
+
 function db()
 {
     static $pdo = null;
@@ -8,12 +20,7 @@ function db()
         return $pdo;
     }
 
-    $dir = __DIR__ . '/data';
-    if (!is_dir($dir)) {
-        mkdir($dir, 0777, true);
-    }
-
-    $pdo = new PDO('sqlite:' . $dir . '/hr.sqlite');
+    $pdo = new PDO('sqlite:' . data_dir() . '/hr.sqlite');
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $pdo->exec('PRAGMA foreign_keys = ON');

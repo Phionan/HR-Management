@@ -15,6 +15,23 @@ In frontend/, run `npm install`, then `npm run dev`, and open http://localhost:5
 
 With Apache, set the document root to backend/ and enable mod_rewrite; the included .htaccess routes every request through index.php.
 
+## Signing in
+
+The application has one administrator account. Its username and password are set on the server with the ADMIN_USERNAME and ADMIN_PASSWORD environment variables. When they are not set, local development uses **admin** / **admin123**; in production (APP_ENV=production) sign-in is refused until they are set.
+
+Signing in returns a token that lasts 8 hours. The frontend sends it with every request, and when it expires the sign-in page opens again. Sign out is at the bottom of the menu.
+
+## Deployment
+
+The Dockerfile builds the frontend and serves it with the PHP API from one Apache container: the frontend at / and the API at /api. The database and the key that signs tokens are kept in DATA_DIR (/data), which must be a persistent volume.
+
+To deploy on Railway:
+
+1. Create a project from the GitHub repository. Railway finds the Dockerfile and builds it.
+2. Add a volume to the service, mounted at /data.
+3. Under Variables, set ADMIN_USERNAME and ADMIN_PASSWORD.
+4. Under Settings → Networking, select Generate Domain to get the public URL.
+
 ## Using the application
 
 | Page | Purpose |
@@ -35,7 +52,11 @@ In each list, clicking a row or its eye icon opens details and the pencil icon o
 
 | Setting | Purpose |
 |---------|---------|
-| VITE_API_URL | The API's base URL, by default http://localhost:8000/api. Set it in frontend/.env if the API runs elsewhere. |
+| VITE_API_URL | The API's base URL, by default http://localhost:8000/api. Set it in frontend/.env if the API runs elsewhere. The Docker build sets it to /api. |
+| ADMIN_USERNAME, ADMIN_PASSWORD | The administrator's sign-in. Required in production. |
+| DATA_DIR | Folder for the database and the token key, by default backend/data. The Docker image uses /data. |
+| APP_SECRET | Optional key for signing tokens. Without it, a random key is created in DATA_DIR. |
+| APP_ENV | Set to production by the Docker image, so sign-in is refused until ADMIN_USERNAME and ADMIN_PASSWORD are set. |
 
 ## Responses
 
@@ -46,10 +67,19 @@ The API returns JSON with a success flag, a message, and the data. Failed valida
 | 200 | Success. |
 | 201 | Record created. |
 | 400 | Invalid JSON or unrecognised filter value. |
+| 401 | Not signed in, the token has expired, or the username or password is wrong. |
 | 404 | Record or endpoint not found. |
 | 405 | Method not supported by the endpoint. |
 | 422 | Validation failed. |
 | 500 | Server error. |
+
+## Sign-in API
+
+| Endpoint | Purpose |
+|----------|---------|
+| POST /api/login | Signs in with {"username", "password"} and returns a token. |
+
+Every other endpoint needs the token in an `Authorization: Bearer <token>` header.
 
 ## Staff and Volunteer Registration API
 
@@ -108,6 +138,7 @@ The cancellation date is saved in cancelled_on when a contract is first cancelle
 | Path | Purpose |
 |------|---------|
 | backend/index.php | Routing, CORS headers, timezone, and error handling. |
+| backend/auth.php | Sign-in and token checks. |
 | backend/db.php | Database connection and tables. |
 | backend/helpers.php | JSON responses, validation, and name and job title formatting. |
 | backend/employees.php | Staff and volunteer endpoints. |
@@ -119,6 +150,7 @@ The cancellation date is saved in cancelled_on when a contract is first cancelle
 | frontend/src/pages | Overview, Staff, Volunteers, Contracts, and Settings pages. |
 | frontend/src/components | Forms, the staff contracts section, the confirmation popup, icons, and other shared components. |
 | frontend/src/assets | The Watoto logo. |
+| Dockerfile, deploy/ | The production container and its Apache configuration. |
 
 ## Features I would add with more time
 
@@ -126,7 +158,7 @@ The cancellation date is saved in cancelled_on when a contract is first cancelle
 - **An Upcoming status** for contracts that have not started, which now show as Ongoing because the brief allows only Ongoing, Expired, and Cancelled.
 - **Reinstating cancelled contracts** in the interface. The API already supports it.
 - **Known abbreviations for job titles**, such as HR, IT, and ICT, so they stay in capitals even when typed in lowercase.
-- **User authentication**, so only signed-in users can use the system.
+- **User accounts**, so each person signs in with their own username instead of the shared administrator account.
 - **Role-based access**, with separate permissions for the staff and volunteer registry, contracts, and settings.
 - **Audit logs** of who registered or changed a staff member, volunteer, or contract, what changed, and when.
 - **Settings** for adding departments, campuses, and volunteer teams without changing the code. The Settings page is in the menu as a placeholder.
