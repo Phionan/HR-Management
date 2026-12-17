@@ -1,4 +1,4 @@
-# Watoto HR Management System
+# An HR Management System
 
 Registers staff and volunteers for Watoto Church Ministries and generates contracts for staff. The backend is a PHP REST API with SQLite; the frontend is React, built with Vite.
 
